@@ -54,7 +54,7 @@ Her dosya tek bir işten sorumlu. Proje küçük olduğu için alt klasörlere b
 
 Bu projeye başlamadan önce Flutter ve Dart ile hiç çalışmamıştım, sadece biraz C biliyordum. Bu yüzden AI'dan (Claude) çok yardım aldım, ama onu kod yazdırmaktan çok öğretmen gibi kullandım.
 
-İlk denemede AI uygulamanın tamamını tek seferde yazdı. Kod çalışıyordu ama hiçbir satırını açıklayamazdım, o yüzden kullanmadım. Projeyi sıfırdan açıp her şeyi adım adım, önce mantığını öğrenerek kendim yazdım.
+İlk denemede AI uygulamanın tamamını tek seferde yazdı. Kod çalışıyordu ama hiçbir satırını açıklayamazdım, o yüzden kullanmadım. Projeyi sıfırdan açıp temel ekranları AI'ın anlatımıyla adım adım yazdım. Bonusları (sayfalama, koyu tema, animasyon, CI) ve son düzeltmeleri AI ekledi.
 
 Koyduğum kurallar:
 
