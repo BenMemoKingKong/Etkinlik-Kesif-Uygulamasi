@@ -6,6 +6,7 @@ import 'favorites.dart';
 import 'api_service.dart';
 import 'event.dart';
 import 'event_detail_screen.dart';
+import 'main.dart';
 
 
 class EventListScreen extends StatefulWidget {
@@ -25,6 +26,11 @@ class _EventListScreenState extends State<EventListScreen> {
 
   List<String> _categories = [];
   Timer? _debounce;
+
+  // Sayfalama: kaçıncı sayfadayız, daha sayfa var mı, şu an yükleniyor mu.
+  int _page = 1;
+  bool _hasMore = true;
+  bool _isLoadingMore = false;
 
   @override
   void initState() {
@@ -64,6 +70,10 @@ class _EventListScreenState extends State<EventListScreen> {
       );
       setState(() {
         _events = events;
+        // Yeni arama/filtre her zaman 1. sayfadan başlar.
+        _page = 1;
+        // 10 tane geldiyse büyük ihtimalle devamı var; daha azsa liste bitti.
+        _hasMore = events.length == 10;
         // Kategorileri ilk (filtresiz) yüklemeden alıyoruz, sonra sabit kalıyor.
         if (_categories.isEmpty) {
           _categories = events.map((e) => e.category).toSet().toList();
@@ -78,10 +88,53 @@ class _EventListScreenState extends State<EventListScreen> {
     }
   }
 
+  // "Daha fazla yükle" butonuna basınca bir sonraki sayfayı listenin sonuna ekler.
+  Future<void> _loadMore() async {
+    setState(() => _isLoadingMore = true);
+    try {
+      final events = await _api.fetchEvents(
+        page: _page + 1,
+        query: _query,
+        category: _selectedCategory,
+      );
+      setState(() {
+        _events.addAll(events);
+        _page++;
+        _hasMore = events.length == 10;
+        _isLoadingMore = false;
+      });
+    } catch (e) {
+      // Hata olursa liste kaybolmasın; buton yerinde kalır, tekrar basılabilir.
+      setState(() => _isLoadingMore = false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Daha fazla etkinlik yüklenemedi.')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Etkinlikler')),
+      appBar: AppBar(
+        title: const Text('Etkinlikler'),
+        actions: [
+          // Açık/koyu tema düğmesi: themeMode'u tersine çevirir.
+          IconButton(
+            icon: Icon(themeMode.value == ThemeMode.dark
+                ? Icons.light_mode
+                : Icons.dark_mode),
+            onPressed: () {
+              setState(() {
+                themeMode.value = themeMode.value == ThemeMode.dark
+                    ? ThemeMode.light
+                    : ThemeMode.dark;
+              });
+            },
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Padding(
@@ -153,8 +206,12 @@ class _EventListScreenState extends State<EventListScreen> {
     }
     return ListView.builder(
       padding: const EdgeInsets.all(12),
-      itemCount: events.length,
+      // +1: listenin en altına "Daha fazla yükle" satırı için.
+      itemCount: events.length + 1,
       itemBuilder: (context, index) {
+        if (index == events.length) {
+          return _buildLoadMore();
+        }
         final event = events[index];
         return Card(
           clipBehavior: Clip.antiAlias,
@@ -171,16 +228,20 @@ class _EventListScreenState extends State<EventListScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Image.network(
-                  event.imageUrl,
-                  height: 160,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Container(
+                // Hero: aynı tag'li resim detay ekranına "uçarak" geçer.
+                Hero(
+                  tag: 'resim-${event.id}',
+                  child: Image.network(
+                    event.imageUrl,
                     height: 160,
-                    color: Colors.grey.shade300,
-                    child: const Center(
-                      child: Icon(Icons.image_not_supported, size: 40),
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      height: 160,
+                      color: Colors.grey.shade300,
+                      child: const Center(
+                        child: Icon(Icons.image_not_supported, size: 40),
+                      ),
                     ),
                   ),
                 ),
@@ -221,6 +282,24 @@ class _EventListScreenState extends State<EventListScreen> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildLoadMore() {
+    if (_isLoadingMore) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (!_hasMore) {
+      return const SizedBox.shrink();
+    }
+    return Center(
+      child: TextButton(
+        onPressed: _loadMore,
+        child: const Text('Daha fazla yükle'),
+      ),
     );
   }
 }

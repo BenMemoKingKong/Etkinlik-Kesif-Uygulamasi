@@ -9,6 +9,10 @@ Mobilab Task API'sinden etkinlikleri çeken bir Flutter uygulaması.
 - Favorilere ekleme, uygulama kapanınca da kalıcı
 - Yükleniyor, hata (tekrar dene butonuyla) ve boş liste durumları
 - Bozuk resim adreslerinde yedek görsel
+- Sayfalama: listenin sonunda "Daha fazla yükle" butonu
+- Açık/koyu tema düğmesi
+- Listeden detaya geçerken resmin büyüyerek taşındığı Hero animasyonu
+- GitHub Actions ile her push'ta `flutter analyze` ve `flutter test`
 
 ## Nasıl çalıştırılır
 
@@ -41,6 +45,10 @@ Her dosya tek bir işten sorumlu. Proje küçük olduğu için alt klasörlere b
 - **Sunucu tarafında arama:** Sadece indirilen etkinliklerde değil, tüm etkinliklerde aramak için API'nin `q` ve `category` parametrelerini kullandım.
 - **Debounce (400 ms):** Her harfte istek atmamak için kullanıcı yazmayı bırakınca tek istek atılıyor.
 - **Favorilerde sadece id saklama:** Etkinlik bilgisi zaten API'den geliyor, `shared_preferences` ile sadece id listesi tutuluyor.
+- **Sayfalama için "Daha fazla yükle" butonu:** Sonsuz kaydırmadan daha basit ve hatada kontrol kullanıcıda kalıyor. 10'dan az etkinlik gelirse son sayfaya gelindiğini anlıyorum.
+- **Tema için ValueNotifier:** Favorilerde kullandığım yöntemin aynısı, yeni bir paket eklemeye gerek kalmadı.
+- **Hero animasyonu:** Kullanıcı hangi karta dokunduğunu, resmin detay ekranına taşınmasından gözüyle takip ediyor.
+- **CI:** Bozuk kodun fark edilmeden main'e girmemesi için her push'ta analiz ve test çalışıyor.
 
 ## AI'ı nasıl kullandım
 

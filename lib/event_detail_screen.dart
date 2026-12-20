@@ -28,14 +28,18 @@ class EventDetailScreen extends StatelessWidget {
       ),
       body: ListView(
         children: [
-          Image.network(
-            event.imageUrl,
-            height: 220,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => Container(
+          // Listedeki resimle aynı tag: geçişte resim büyüyerek buraya gelir.
+          Hero(
+            tag: 'resim-${event.id}',
+            child: Image.network(
+              event.imageUrl,
               height: 220,
-              color: Colors.grey.shade300,
-              child: const Center(child: Icon(Icons.image_not_supported, size: 48)),
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => Container(
+                height: 220,
+                color: Colors.grey.shade300,
+                child: const Center(child: Icon(Icons.image_not_supported, size: 48)),
+              ),
             ),
           ),
           Padding(
