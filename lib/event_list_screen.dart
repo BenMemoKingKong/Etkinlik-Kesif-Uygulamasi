@@ -32,6 +32,9 @@ class _EventListScreenState extends State<EventListScreen> {
   bool _hasMore = true;
   bool _isLoadingMore = false;
 
+  // Her yeni arama/filtre bir numara alır. Geç gelen eski cevabı böyle tanıyoruz.
+  int _requestNo = 0;
+
   @override
   void initState() {
     super.initState();
@@ -59,8 +62,10 @@ class _EventListScreenState extends State<EventListScreen> {
   }
 
   Future<void> _loadEvents() async {
+    final no = ++_requestNo;
     setState(() {
       _isLoading = true;
+      _isLoadingMore = false;
       _error = null;
     });
     try {
@@ -68,6 +73,8 @@ class _EventListScreenState extends State<EventListScreen> {
         query: _query,
         category: _selectedCategory,
       );
+      // Bu arada yeni bir istek başladıysa bu cevap eskidir, kullanma.
+      if (no != _requestNo) return;
       setState(() {
         _events = events;
         // Yeni arama/filtre her zaman 1. sayfadan başlar.
@@ -81,6 +88,7 @@ class _EventListScreenState extends State<EventListScreen> {
         _isLoading = false;
       });
     } catch (e) {
+      if (no != _requestNo) return;
       setState(() {
         _error = 'Etkinlikler yüklenemedi.';
         _isLoading = false;
@@ -90,6 +98,7 @@ class _EventListScreenState extends State<EventListScreen> {
 
   // "Daha fazla yükle" butonuna basınca bir sonraki sayfayı listenin sonuna ekler.
   Future<void> _loadMore() async {
+    final no = _requestNo;
     setState(() => _isLoadingMore = true);
     try {
       final events = await _api.fetchEvents(
@@ -97,6 +106,7 @@ class _EventListScreenState extends State<EventListScreen> {
         query: _query,
         category: _selectedCategory,
       );
+      if (no != _requestNo) return;
       setState(() {
         _events.addAll(events);
         _page++;
@@ -104,6 +114,7 @@ class _EventListScreenState extends State<EventListScreen> {
         _isLoadingMore = false;
       });
     } catch (e) {
+      if (no != _requestNo) return;
       // Hata olursa liste kaybolmasın; buton yerinde kalır, tekrar basılabilir.
       setState(() => _isLoadingMore = false);
       if (mounted) {
