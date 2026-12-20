@@ -22,5 +22,8 @@ void main() {
     expect(event.tags, ['flutter']);
     // Listede açıklama gelmez, boş metin olmalı (çökmemeli).
     expect(event.description, '');
+    // Saat telefonun/bilgisayarın yerel saatine çevrilmeli (UTC kalmamalı).
+    expect(event.startDate.isUtc, false);
+    expect(event.endDate.isUtc, false);
   });
 }
