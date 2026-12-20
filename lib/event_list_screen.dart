@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'favorites.dart';
@@ -21,22 +23,32 @@ class _EventListScreenState extends State<EventListScreen> {
   String _query = '';
   String? _selectedCategory;
 
-  List<Event> get _filteredEvents {
-    return _events.where((e) {
-      final aramaUyuyor = e.title.toLowerCase().contains(_query.toLowerCase());
-      final kategoriUyuyor =
-          _selectedCategory == null || e.category == _selectedCategory;
-      return aramaUyuyor && kategoriUyuyor;
-    }).toList();
-  }
-
-  List<String> get _categories {
-    return _events.map((e) => e.category).toSet().toList();
-  }
+  List<String> _categories = [];
+  Timer? _debounce;
 
   @override
   void initState() {
     super.initState();
+    _loadEvents();
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  // Her harfte istek atmamak için: kullanıcı 400 ms yazmayı bırakınca ara.
+  void _onSearchChanged(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 400), () {
+      _query = value;
+      _loadEvents();
+    });
+  }
+
+  void _selectCategory(String? category) {
+    _selectedCategory = category;
     _loadEvents();
   }
 
@@ -46,9 +58,16 @@ class _EventListScreenState extends State<EventListScreen> {
       _error = null;
     });
     try {
-      final events = await _api.fetchEvents();
+      final events = await _api.fetchEvents(
+        query: _query,
+        category: _selectedCategory,
+      );
       setState(() {
         _events = events;
+        // Kategorileri ilk (filtresiz) yüklemeden alıyoruz, sonra sabit kalıyor.
+        if (_categories.isEmpty) {
+          _categories = events.map((e) => e.category).toSet().toList();
+        }
         _isLoading = false;
       });
     } catch (e) {
@@ -73,11 +92,7 @@ class _EventListScreenState extends State<EventListScreen> {
                 prefixIcon: Icon(Icons.search),
                 border: OutlineInputBorder(),
               ),
-              onChanged: (value) {
-                setState(() {
-                  _query = value;
-                });
-              },
+              onChanged: _onSearchChanged,
             ),
           ),
           SizedBox(
@@ -91,7 +106,7 @@ class _EventListScreenState extends State<EventListScreen> {
                   child: ChoiceChip(
                     label: const Text('Tümü'),
                     selected: _selectedCategory == null,
-                    onSelected: (_) => setState(() => _selectedCategory = null),
+                    onSelected: (_) => _selectCategory(null),
                   ),
                 ),
                 ..._categories.map(
@@ -100,7 +115,7 @@ class _EventListScreenState extends State<EventListScreen> {
                     child: ChoiceChip(
                       label: Text(c),
                       selected: _selectedCategory == c,
-                      onSelected: (_) => setState(() => _selectedCategory = c),
+                      onSelected: (_) => _selectCategory(c),
                     ),
                   ),
                 ),
@@ -132,7 +147,7 @@ class _EventListScreenState extends State<EventListScreen> {
         ),
       );
     }
-    final events = _filteredEvents;
+    final events = _events;
     if (events.isEmpty) {
       return const Center(child: Text('Aramana uygun etkinlik bulunamadı.'));
     }

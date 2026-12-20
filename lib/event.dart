@@ -13,6 +13,7 @@ class Event {
     final int registeredCount;
     final bool isOnline;
     final List<String> tags;
+    final String description;
 
     const Event({
 
@@ -29,6 +30,7 @@ class Event {
         required this.registeredCount,
         required this.isOnline,
         required this.tags,
+        required this.description,
 
     });
 
@@ -48,6 +50,7 @@ class Event {
         registeredCount: json['registeredCount'] ?? 0,
         isOnline: json['isOnline'] ?? false,
         tags: List<String>.from(json['tags'] ?? []),
+        description: json['description'] ?? '',
 
 
 

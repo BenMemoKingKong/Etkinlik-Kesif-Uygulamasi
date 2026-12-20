@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'api_service.dart';
 import 'event.dart';
 import 'favorites.dart';
 
@@ -55,6 +56,35 @@ class EventDetailScreen extends StatelessWidget {
                 _bilgiSatiri(Icons.people,
                     kalan > 0 ? '$kalan kişilik yer kaldı (${event.capacity} kapasite)' : 'Kontenjan dolu'),
                 const SizedBox(height: 16),
+                // Açıklama listede gelmediği için detay isteğiyle ayrıca çekiliyor.
+                FutureBuilder<Event>(
+                  future: ApiService().fetchEventDetail(event.id),
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState != ConnectionState.done) {
+                      return const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: LinearProgressIndicator(),
+                      );
+                    }
+                    if (snapshot.hasError) {
+                      return const Text('Açıklama yüklenemedi.');
+                    }
+                    final description = snapshot.data!.description;
+                    if (description.isEmpty) {
+                      return const SizedBox.shrink();
+                    }
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Açıklama',
+                            style: Theme.of(context).textTheme.titleMedium),
+                        const SizedBox(height: 8),
+                        Text(description),
+                        const SizedBox(height: 16),
+                      ],
+                    );
+                  },
+                ),
                 Wrap(
                   spacing: 8,
                   children: event.tags.map((t) => Chip(label: Text('#$t'))).toList(),
